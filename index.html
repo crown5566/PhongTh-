@@ -343,12 +343,20 @@
 
         const STORAGE_SETTINGS_KEY = 'phungtho_settings_v1';
         const STORAGE_BOOKINGS_KEY = 'phungtho_bookings_v1';
-        const ADMIN_PASSWORD = '8888';
 
-        let isAdminAuthenticated = false;
         let selectedServiceId = DEFAULT_SERVICES[0].id;
         let selectedSlot = '';
         let activeBlockId = '';
+
+        function safeLoadSettings() {
+            const defaults = {
+                shopName: '越氏養生洗髮/美容',
+                address: '彰化縣員林市員農街83號1F',
+                hours: '10:00 ~ 22:00',
+                phone: '0976143889',
+                secondaryPhone: '',
+                tertiaryPhone: '',
+                lineId: '0976143889',
                 secondaryLineId: '',
                 tertiaryLineId: '',
                 holidayNoticeEnabled: false,
@@ -416,10 +424,6 @@
         }
 
         function switchTab(tab) {
-            if (tab === 'admin' && !isAdminAuthenticated) {
-                openAdminLoginModal();
-                return;
-            }
             const isBooking = tab === 'booking';
             document.getElementById('view-booking').classList.toggle('hidden', !isBooking);
             document.getElementById('view-admin').classList.toggle('hidden', isBooking);
@@ -754,9 +758,6 @@
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${blockButtonsHtml}</div>
                 ${detailHtml}
             `;
-        }
-                return `<button type="button" ${disabled} onclick="selectTimeSlot('${slot}')" class="py-2 px-1 rounded-xl text-xs transition ${cls}">${slot}</button>`;
-            }).join('');
         }
 
         function submitBooking(e) {
