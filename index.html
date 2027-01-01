@@ -6,7 +6,6 @@
     <title>越氏養生洗髮/美容 線上預約系統</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* 基礎設計系統與備援樣式（確保離線或 CDN 延遲時仍有完整視覺） */
         :root {
             --forest: #2f4a36;
             --forest-dark: #1f3325;
@@ -247,4 +246,398 @@
                             <button type="button" onclick="addBlockedSlot()" class="px-4 py-2 rounded-xl bg-[#c9a25e] text-[#1f3325] text-sm font-medium hover:bg-[#d8b574] transition">
                                 加入休假封鎖
                             </button>
-                            <button type="button" onclick="saveShopSettings()" class="px-4 py-2 rounded-xl border border-[#2f
+                            <button type="button" onclick="saveShopSettings()" class="px-4 py-2 rounded-xl border border-[#2f4a36]/30 text-[#2f4a36] text-sm hover:bg-[#f8f4ec] transition">
+                                同步儲存至雲端
+                            </button>
+                        </div>
+                        <div id="blocked-slots-list" class="space-y-2 text-sm"></div>
+                    </div>
+                </div>
+
+                <!-- 預約紀錄列表 -->
+                <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-[#2f4a36]/10 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-semibold text-[#2f4a36]">預約紀錄管理</h2>
+                        <span id="booking-count" class="text-xs px-2.5 py-1 rounded-full bg-[#2f4a36]/10 text-[#2f4a36]">0 筆</span>
+                    </div>
+                    <div id="bookings-list" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 宣傳海報 / 實體名片 彈窗 -->
+    <div id="media-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" onclick="closePosterModal()">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-4 space-y-3" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <h3 id="modal-title" class="font-semibold text-[#2f4a36]">宣傳海報</h3>
+                <button type="button" onclick="closePosterModal()" class="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm">關閉</button>
+            </div>
+            <img id="modal-image" src="" alt="店家圖片" class="w-full max-h-[75vh] object-contain rounded-xl bg-[#f8f4ec]" />
+        </div>
+    </div>
+
+    <!-- 提示訊息 Toast -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl bg-[#1f3325] text-[#f8f4ec] text-sm shadow-xl border border-[#c9a25e]/40"></div>
+
+    <script>
+        const CLOUD_SYNC_ENDPOINT = window.CLOUD_SYNC_ENDPOINT || 'https://script.google.com/macros/s/AKfycbzs_1FLbWuKa1J72fjrqGRiAg1pQwtM00Kynsh4RPCMii0cIWP9dkl7MQb9lpoGCcqT/exec';
+        const POSTER_IMAGE_URL = '854143773_122453732762001651_5267580140251349365_n_2.jpg';
+        const CARD_IMAGE_URL = '480441290_122291865134001651_4285585325892372857_n_2.jpg';
+
+        const DEFAULT_SERVICES = [
+            { id: 'wash-70', name: '越式洗髮放鬆 A', duration: '70 分鐘', price: 1000, desc: '頭部舒壓、肩頸按摩、手部按摩、洗頭、洗耳、洗臉、敷臉與水循環放鬆。' },
+            { id: 'wash-100', name: '越式洗髮放鬆 B（頂級全餐）', duration: '100 分鐘', price: 1500, desc: '升級深層頭部與肩頸放鬆、蒸氣護髮、臉部保養與全身舒緩按摩。' },
+            { id: 'oil-70', name: '美體精油按摩 A', duration: '70 分鐘', price: 1000, desc: '溫熱草本精油深層推拿，舒緩背部、肩頸與四肢緊繃疲勞。' },
+            { id: 'oil-100', name: '美體精油按摩 B（深層舒壓）', duration: '100 分鐘', price: 1500, desc: '全身經絡精油舒壓加強，搭配熱敷與重點放鬆，徹底釋放壓力。' }
+        ];
+
+        const TIME_SLOTS = [
+            '10:00', '10:30', '11:00', '11:30', '12:00', '12:30',
+            '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
+            '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
+            '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'
+        ];
+
+        const STORAGE_SETTINGS_KEY = 'phungtho_settings_v1';
+        const STORAGE_BOOKINGS_KEY = 'phungtho_bookings_v1';
+
+        let selectedServiceId = DEFAULT_SERVICES[0].id;
+        let selectedSlot = '';
+
+        function safeLoadSettings() {
+            const defaults = {
+                shopName: '越氏養生洗髮/美容',
+                address: '彰化縣員林市員農街83號1F',
+                hours: '10:00 ~ 22:00',
+                phone: '0978-842-849',
+                secondaryPhone: '',
+                tertiaryPhone: '',
+                lineId: '',
+                secondaryLineId: '',
+                tertiaryLineId: '',
+                holidayNoticeEnabled: false,
+                holidayNoticeText: '若遇公休或臨時休假，將於 LINE／電話提早告知，感謝您的體諒。',
+                blockedSlots: []
+            };
+            try {
+                const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+                return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+            } catch {
+                return defaults;
+            }
+        }
+
+        function safeLoadBookings() {
+            try {
+                const raw = localStorage.getItem(STORAGE_BOOKINGS_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function safeNotify(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        async function syncToCloud(payload) {
+            if (!CLOUD_SYNC_ENDPOINT) return;
+            try {
+                await fetch(CLOUD_SYNC_ENDPOINT, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (e) {
+                console.warn('雲端同步失敗:', e);
+            }
+        }
+
+        async function pullFromCloud() {
+            if (!CLOUD_SYNC_ENDPOINT) return;
+            try {
+                const res = await fetch(CLOUD_SYNC_ENDPOINT);
+                const data = await res.json();
+                if (data.settings) {
+                    const merged = { ...safeLoadSettings(), ...data.settings };
+                    localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(merged));
+                    applyShopSettingsToUI(merged);
+                }
+                if (Array.isArray(data.bookings)) {
+                    localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(data.bookings));
+                    renderBookings();
+                    renderTimeSlots();
+                }
+            } catch (e) {
+                console.warn('讀取雲端資料失敗:', e);
+            }
+        }
+
+        function switchTab(tab) {
+            const isBooking = tab === 'booking';
+            document.getElementById('view-booking').classList.toggle('hidden', !isBooking);
+            document.getElementById('view-admin').classList.toggle('hidden', isBooking);
+            document.getElementById('tab-booking').className = (isBooking ? 'tab-active' : 'tab-inactive') + ' px-4 py-2.5 rounded-xl text-sm font-medium transition';
+            document.getElementById('tab-admin').className = (!isBooking ? 'tab-active' : 'tab-inactive') + ' px-4 py-2.5 rounded-xl text-sm font-medium transition';
+        }
+
+        function openPosterModal(type) {
+            const modal = document.getElementById('media-modal');
+            const title = document.getElementById('modal-title');
+            const img = document.getElementById('modal-image');
+            if (type === 'card') {
+                title.textContent = 'Phung tho · 實體名片';
+                img.src = CARD_IMAGE_URL;
+            } else {
+                title.textContent = '越氏養生洗髮 / 美體精油按摩 · 宣傳海報';
+                img.src = POSTER_IMAGE_URL;
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closePosterModal() {
+            document.getElementById('media-modal').classList.add('hidden');
+        }
+
+        function applyShopSettingsToUI(s) {
+            document.getElementById('set-phone').value = s.phone || '';
+            document.getElementById('set-secondaryPhone').value = s.secondaryPhone || '';
+            document.getElementById('set-tertiaryPhone').value = s.tertiaryPhone || '';
+            document.getElementById('set-lineId').value = s.lineId || '';
+            document.getElementById('set-secondaryLineId').value = s.secondaryLineId || '';
+            document.getElementById('set-tertiaryLineId').value = s.tertiaryLineId || '';
+            document.getElementById('set-holidayNoticeEnabled').checked = !!s.holidayNoticeEnabled;
+            document.getElementById('set-holidayNoticeText').value = s.holidayNoticeText || '';
+
+            const banner = document.getElementById('holiday-notice-banner');
+            banner.classList.toggle('hidden', !s.holidayNoticeEnabled);
+            document.getElementById('holiday-notice-text').textContent = s.holidayNoticeText || '';
+
+            const list = document.getElementById('quick-contact-list');
+            const items = [];
+            [s.phone, s.secondaryPhone, s.tertiaryPhone].filter(Boolean).forEach((p, i) => {
+                items.push(`<a href="tel:${p}" class="px-2.5 py-2 rounded-lg bg-[#f8f4ec] border border-[#2f4a36]/15 text-[#2f4a36] hover:bg-[#efe6d5] truncate">📞 電話${i ? i + 1 : ''}：${p}</a>`);
+            });
+            [s.lineId, s.secondaryLineId, s.tertiaryLineId].filter(Boolean).forEach((l, i) => {
+                items.push(`<div class="px-2.5 py-2 rounded-lg bg-[#f0fdf4] border border-green-200 text-green-800 truncate">💬 LINE${i ? i + 1 : ''}：${l}</div>`);
+            });
+            list.innerHTML = items.length ? items.join('') : '<div class="text-gray-400 col-span-2">請至「預約管理與設定」填寫電話或 LINE ID</div>';
+
+            renderBlockedSlots(s.blockedSlots || []);
+        }
+
+        function renderServices() {
+            const grid = document.getElementById('services-grid');
+            grid.innerHTML = DEFAULT_SERVICES.map(srv => {
+                const active = srv.id === selectedServiceId;
+                return `
+                    <button type="button" onclick="selectService('${srv.id}')" class="text-left p-4 rounded-2xl border transition ${active ? 'border-[#2f4a36] bg-[#2f4a36]/5 ring-2 ring-[#2f4a36]/20' : 'border-gray-200 bg-white hover:border-[#c9a25e]'}">
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="font-semibold text-[#2f4a36]">${srv.name}</h3>
+                            <span class="font-bold text-[#8a6a32] shrink-0">NT$ ${srv.price}</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">課程時間：${srv.duration}</p>
+                        <p class="text-xs text-gray-600 mt-2 leading-relaxed">${srv.desc}</p>
+                    </button>
+                `;
+            }).join('');
+            const cur = DEFAULT_SERVICES.find(x => x.id === selectedServiceId);
+            document.getElementById('selected-service-badge').textContent = cur ? `已選：${cur.name}` : '';
+        }
+
+        function selectService(id) {
+            selectedServiceId = id;
+            renderServices();
+        }
+
+        function renderTimeSlots() {
+            const date = document.getElementById('booking-date').value;
+            const settings = safeLoadSettings();
+            const bookings = safeLoadBookings();
+            const blocked = settings.blockedSlots || [];
+            const grid = document.getElementById('timeslots-grid');
+
+            const isAllDayBlocked = blocked.includes(`${date}|ALL`);
+
+            grid.innerHTML = TIME_SLOTS.map(slot => {
+                const isBlocked = isAllDayBlocked || blocked.includes(`${date}|${slot}`);
+                const isBooked = bookings.some(b => b.date === date && b.slot === slot);
+                const isSelected = selectedSlot === slot && !isBlocked && !isBooked;
+
+                let cls = 'py-2 rounded-xl text-sm font-medium border transition ';
+                if (isBlocked) cls += 'bg-amber-100 border-amber-300 text-amber-700 cursor-not-allowed';
+                else if (isBooked) cls += 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed line-through';
+                else if (isSelected) cls += 'bg-[#2f4a36] border-[#2f4a36] text-[#f8f4ec]';
+                else cls += 'bg-white border-[#2f4a36]/20 text-[#2f4a36] hover:bg-[#f8f4ec]';
+
+                return `<button type="button" ${isBlocked || isBooked ? 'disabled' : ''} onclick="selectSlot('${slot}')" class="${cls}">${slot}</button>`;
+            }).join('');
+
+            document.getElementById('selected-slot-label').textContent = selectedSlot ? `已選時段：${date} ${selectedSlot}` : '尚未選擇時段';
+        }
+
+        function selectSlot(slot) {
+            selectedSlot = slot;
+            renderTimeSlots();
+        }
+
+        function submitBooking(e) {
+            e.preventDefault();
+            const date = document.getElementById('booking-date').value;
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const srv = DEFAULT_SERVICES.find(x => x.id === selectedServiceId);
+
+            if (!selectedSlot) {
+                safeNotify('請先選擇預約時段！');
+                return;
+            }
+
+            const bookings = safeLoadBookings();
+            const newBooking = {
+                id: 'B' + Date.now(),
+                date,
+                slot: selectedSlot,
+                serviceName: srv ? srv.name : '',
+                price: srv ? srv.price : 0,
+                name,
+                phone,
+                createdAt: new Date().toLocaleString('zh-TW')
+            };
+            bookings.unshift(newBooking);
+            localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(bookings));
+            syncToCloud({ bookings });
+
+            const conf = document.getElementById('booking-confirmation');
+            conf.innerHTML = `✅ <strong>預約已送出！</strong><br>${name} 您好，已為您保留 <strong>${date} ${selectedSlot}</strong>（${newBooking.serviceName}）。`;
+            conf.classList.remove('hidden');
+
+            selectedSlot = '';
+            document.getElementById('customer-form').reset();
+            renderTimeSlots();
+            renderBookings();
+            safeNotify('預約成功！');
+        }
+
+        function saveShopSettings() {
+            const current = safeLoadSettings();
+            const updated = {
+                ...current,
+                phone: document.getElementById('set-phone').value.trim(),
+                secondaryPhone: document.getElementById('set-secondaryPhone').value.trim(),
+                tertiaryPhone: document.getElementById('set-tertiaryPhone').value.trim(),
+                lineId: document.getElementById('set-lineId').value.trim(),
+                secondaryLineId: document.getElementById('set-secondaryLineId').value.trim(),
+                tertiaryLineId: document.getElementById('set-tertiaryLineId').value.trim(),
+                holidayNoticeEnabled: document.getElementById('set-holidayNoticeEnabled').checked,
+                holidayNoticeText: document.getElementById('set-holidayNoticeText').value.trim()
+            };
+            localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(updated));
+            applyShopSettingsToUI(updated);
+            renderTimeSlots();
+            syncToCloud({ settings: updated });
+            safeNotify('設定已儲存並同步！');
+        }
+
+        function populateBlockSlotSelect() {
+            const sel = document.getElementById('block-slot');
+            sel.innerHTML = '<option value="ALL">整日休假（全天不可預約）</option>' +
+                TIME_SLOTS.map(t => `<option value="${t}">指定時段：${t}</option>`).join('');
+        }
+
+        function addBlockedSlot() {
+            const date = document.getElementById('block-date').value;
+            const slot = document.getElementById('block-slot').value;
+            if (!date) return safeNotify('請先選擇休假日期');
+            const key = `${date}|${slot}`;
+            const s = safeLoadSettings();
+            const list = s.blockedSlots || [];
+            if (!list.includes(key)) {
+                list.push(key);
+                s.blockedSlots = list;
+                localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(s));
+                renderBlockedSlots(list);
+                renderTimeSlots();
+                syncToCloud({ settings: s });
+                safeNotify('已加入休假封鎖！');
+            }
+        }
+
+        function removeBlockedSlot(key) {
+            const s = safeLoadSettings();
+            s.blockedSlots = (s.blockedSlots || []).filter(k => k !== key);
+            localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(s));
+            renderBlockedSlots(s.blockedSlots);
+            renderTimeSlots();
+            syncToCloud({ settings: s });
+            safeNotify('已移除休假封鎖');
+        }
+
+        function renderBlockedSlots(list) {
+            const el = document.getElementById('blocked-slots-list');
+            if (!list.length) {
+                el.innerHTML = '<p class="text-xs text-gray-400">目前沒有設定休假封鎖。</p>';
+                return;
+            }
+            el.innerHTML = list.map(key => {
+                const [d, t] = key.split('|');
+                return `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50 border border-amber-200">
+                        <span class="text-amber-900">${d} · ${t === 'ALL' ? '整日休假' : t}</span>
+                        <button type="button" onclick="removeBlockedSlot('${key}')" class="text-xs text-red-600 hover:underline">移除</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteBooking(id) {
+            const bookings = safeLoadBookings().filter(b => b.id !== id);
+            localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(bookings));
+            renderBookings();
+            renderTimeSlots();
+            syncToCloud({ bookings });
+            safeNotify('已刪除預約');
+        }
+
+        function renderBookings() {
+            const bookings = safeLoadBookings();
+            document.getElementById('booking-count').textContent = `${bookings.length} 筆`;
+            const el = document.getElementById('bookings-list');
+            if (!bookings.length) {
+                el.innerHTML = '<p class="text-sm text-gray-400">目前尚無預約紀錄。</p>';
+                return;
+            }
+            el.innerHTML = bookings.map(b => `
+                <div class="p-3.5 rounded-xl border border-[#2f4a36]/15 bg-[#f8f4ec]/60 flex items-start justify-between gap-3">
+                    <div class="text-sm space-y-0.5">
+                        <p class="font-semibold text-[#2f4a36]">${b.date} ${b.slot} · ${b.name}（${b.phone}）</p>
+                        <p class="text-xs text-gray-600">${b.serviceName} · NT$ ${b.price}</p>
+                    </div>
+                    <button type="button" onclick="deleteBooking('${b.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 shrink-0">取消</button>
+                </div>
+            `).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            document.getElementById('booking-date').value = todayStr;
+            document.getElementById('block-date').value = todayStr;
+
+            populateBlockSlotSelect();
+            applyShopSettingsToUI(safeLoadSettings());
+            renderServices();
+            renderTimeSlots();
+            renderBookings();
+            pullFromCloud();
+        });
+    </script>
+</body>
+</html>
