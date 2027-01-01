@@ -76,7 +76,7 @@
                     線上預約與價目
                 </button>
                 <button id="tab-admin" type="button" onclick="switchTab('admin')" class="tab-inactive px-4 py-2.5 rounded-xl text-sm font-medium transition">
-                    預約管理與設定
+                    Quản lý & Cài đặt (後台)
                 </button>
             </div>
             <div id="holiday-notice-banner" class="hidden flex-1 min-w-[240px] bg-[#fff8eb] border border-[#c9a25e] text-[#5c4318] px-4 py-2.5 rounded-xl text-sm">
@@ -178,26 +178,26 @@
             </div>
         </section>
 
-        <!-- 後台：預約管理與設定 -->
+        <!-- 後台：預約管理與設定（越南語介面） -->
         <section id="view-admin" class="hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <!-- 店家聯絡與休假設定 -->
                 <div class="lg:col-span-6 space-y-5">
                     <div class="bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-[#2f4a36]/10 space-y-4">
-                        <h2 class="text-lg font-semibold text-[#2f4a36]">店家聯絡設定（含多組電話與 LINE）</h2>
+                        <h2 class="text-lg font-semibold text-[#2f4a36]">Cài đặt liên hệ tiệm (Số điện thoại & LINE)</h2>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs text-gray-600 mb-1">聯絡電話 1</label>
+                                <label class="block text-xs text-gray-600 mb-1">Số điện thoại 1</label>
                                 <input id="set-phone" type="text" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
                             </div>
                             <div>
-                                <label class="block text-xs text-gray-600 mb-1">聯絡電話 2</label>
-                                <input id="set-secondaryPhone" type="text" placeholder="可留空或填另一支電話" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
+                                <label class="block text-xs text-gray-600 mb-1">Số điện thoại 2</label>
+                                <input id="set-secondaryPhone" type="text" placeholder="Có thể để trống hoặc điền số khác" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
                             </div>
                             <div>
-                                <label class="block text-xs text-gray-600 mb-1">聯絡電話 3</label>
-                                <input id="set-tertiaryPhone" type="text" placeholder="可留空或填另一支電話" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
+                                <label class="block text-xs text-gray-600 mb-1">Số điện thoại 3</label>
+                                <input id="set-tertiaryPhone" type="text" placeholder="Có thể để trống hoặc điền số khác" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
                             </div>
                             <div>
                                 <label class="block text-xs text-gray-600 mb-1">LINE ID 1</label>
@@ -205,49 +205,49 @@
                             </div>
                             <div>
                                 <label class="block text-xs text-gray-600 mb-1">LINE ID 2</label>
-                                <input id="set-secondaryLineId" type="text" placeholder="可留空或填另一組 LINE ID" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
+                                <input id="set-secondaryLineId" type="text" placeholder="Có thể để trống hoặc điền LINE khác" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
                             </div>
                             <div>
                                 <label class="block text-xs text-gray-600 mb-1">LINE ID 3</label>
-                                <input id="set-tertiaryLineId" type="text" placeholder="可留空或填另一組 LINE ID" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
+                                <input id="set-tertiaryLineId" type="text" placeholder="Có thể để trống hoặc điền LINE khác" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
                             </div>
                         </div>
 
                         <div class="pt-2 border-t border-gray-100 space-y-2.5">
                             <label class="flex items-center gap-2.5 text-sm font-medium text-[#2f4a36] cursor-pointer">
                                 <input id="set-holidayNoticeEnabled" type="checkbox" class="w-4 h-4 rounded accent-[#2f4a36]" />
-                                店家休假提早告知（於首頁預約區顯示提醒）
+                                Hiện thông báo nghỉ sớm (hiển thị cho khách ở trang chủ)
                             </label>
-                            <input id="set-holidayNoticeText" type="text" placeholder="例如：若遇公休或臨時休假，將於 LINE／電話提早告知" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
+                            <input id="set-holidayNoticeText" type="text" placeholder="Nội dung thông báo nghỉ (tiếng Trung cho khách xem)" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
                         </div>
 
                         <button type="button" onclick="saveShopSettings()" class="w-full py-2.5 rounded-xl bg-[#2f4a36] text-[#f8f4ec] font-medium hover:bg-[#233829] transition">
-                            儲存設定
+                            Lưu cài đặt
                         </button>
                     </div>
 
                     <!-- 休假／封鎖時段控制 -->
                     <div class="bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-[#2f4a36]/10 space-y-4">
                         <div>
-                            <h2 class="text-lg font-semibold text-[#2f4a36]">休假／封鎖時段控制（客人無法預約）</h2>
-                            <p class="text-xs text-gray-600 mt-1">可設定「整日休假」或「指定日期＋時段」，加入並儲存後會立即鎖定前台對應時段。</p>
+                            <h2 class="text-lg font-semibold text-[#2f4a36]">Khóa ngày nghỉ / khung giờ (Khách không đặt được)</h2>
+                            <p class="text-xs text-gray-600 mt-1">Chọn "Nghỉ cả ngày" hoặc "Khung giờ cụ thể". Sau khi thêm sẽ tự động khóa lịch của khách.</p>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div>
-                                <label class="block text-xs text-gray-600 mb-1">休假日期</label>
+                                <label class="block text-xs text-gray-600 mb-1">Ngày nghỉ</label>
                                 <input id="block-date" type="date" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm" />
                             </div>
                             <div class="sm:col-span-2">
-                                <label class="block text-xs text-gray-600 mb-1">休假範圍</label>
+                                <label class="block text-xs text-gray-600 mb-1">Phạm vi khóa</label>
                                 <select id="block-slot" class="w-full px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm bg-white"></select>
                             </div>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="addBlockedSlot()" class="px-4 py-2 rounded-xl bg-[#c9a25e] text-[#1f3325] text-sm font-medium hover:bg-[#d8b574] transition">
-                                加入休假封鎖
+                                Thêm khóa nghỉ
                             </button>
                             <button type="button" onclick="saveShopSettings()" class="px-4 py-2 rounded-xl border border-[#2f4a36]/30 text-[#2f4a36] text-sm hover:bg-[#f8f4ec] transition">
-                                同步儲存至雲端
+                                Đồng bộ lên đám mây
                             </button>
                         </div>
                         <div id="blocked-slots-list" class="space-y-2 text-sm"></div>
@@ -257,8 +257,8 @@
                 <!-- 預約紀錄列表 -->
                 <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-[#2f4a36]/10 space-y-4">
                     <div class="flex items-center justify-between">
-                        <h2 class="text-lg font-semibold text-[#2f4a36]">預約紀錄管理</h2>
-                        <span id="booking-count" class="text-xs px-2.5 py-1 rounded-full bg-[#2f4a36]/10 text-[#2f4a36]">0 筆</span>
+                        <h2 class="text-lg font-semibold text-[#2f4a36]">Quản lý lịch hẹn</h2>
+                        <span id="booking-count" class="text-xs px-2.5 py-1 rounded-full bg-[#2f4a36]/10 text-[#2f4a36]">0 đơn</span>
                     </div>
                     <div id="bookings-list" class="space-y-3"></div>
                 </div>
@@ -543,19 +543,19 @@
             applyShopSettingsToUI(updated);
             renderTimeSlots();
             syncToCloud({ settings: updated });
-            safeNotify('設定已儲存並同步！');
+            safeNotify('Đã lưu và đồng bộ cài đặt!');
         }
 
         function populateBlockSlotSelect() {
             const sel = document.getElementById('block-slot');
-            sel.innerHTML = '<option value="ALL">整日休假（全天不可預約）</option>' +
-                TIME_SLOTS.map(t => `<option value="${t}">指定時段：${t}</option>`).join('');
+            sel.innerHTML = '<option value="ALL">Nghỉ cả ngày (Không thể đặt lịch)</option>' +
+                TIME_SLOTS.map(t => `<option value="${t}">Khung giờ: ${t}</option>`).join('');
         }
 
         function addBlockedSlot() {
             const date = document.getElementById('block-date').value;
             const slot = document.getElementById('block-slot').value;
-            if (!date) return safeNotify('請先選擇休假日期');
+            if (!date) return safeNotify('Vui lòng chọn ngày nghỉ');
             const key = `${date}|${slot}`;
             const s = safeLoadSettings();
             const list = s.blockedSlots || [];
@@ -566,7 +566,7 @@
                 renderBlockedSlots(list);
                 renderTimeSlots();
                 syncToCloud({ settings: s });
-                safeNotify('已加入休假封鎖！');
+                safeNotify('Đã thêm lịch khóa nghỉ!');
             }
         }
 
@@ -577,21 +577,21 @@
             renderBlockedSlots(s.blockedSlots);
             renderTimeSlots();
             syncToCloud({ settings: s });
-            safeNotify('已移除休假封鎖');
+            safeNotify('Đã xóa lịch khóa nghỉ');
         }
 
         function renderBlockedSlots(list) {
             const el = document.getElementById('blocked-slots-list');
             if (!list.length) {
-                el.innerHTML = '<p class="text-xs text-gray-400">目前沒有設定休假封鎖。</p>';
+                el.innerHTML = '<p class="text-xs text-gray-400">Hiện chưa có lịch khóa nghỉ nào.</p>';
                 return;
             }
             el.innerHTML = list.map(key => {
                 const [d, t] = key.split('|');
                 return `
                     <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50 border border-amber-200">
-                        <span class="text-amber-900">${d} · ${t === 'ALL' ? '整日休假' : t}</span>
-                        <button type="button" onclick="removeBlockedSlot('${key}')" class="text-xs text-red-600 hover:underline">移除</button>
+                        <span class="text-amber-900">${d} · ${t === 'ALL' ? 'Nghỉ cả ngày' : t}</span>
+                        <button type="button" onclick="removeBlockedSlot('${key}')" class="text-xs text-red-600 hover:underline">Xóa</button>
                     </div>
                 `;
             }).join('');
@@ -603,24 +603,24 @@
             renderBookings();
             renderTimeSlots();
             syncToCloud({ bookings });
-            safeNotify('已刪除預約');
+            safeNotify('Đã hủy lịch hẹn');
         }
 
         function renderBookings() {
             const bookings = safeLoadBookings();
-            document.getElementById('booking-count').textContent = `${bookings.length} 筆`;
+            document.getElementById('booking-count').textContent = `${bookings.length} đơn`;
             const el = document.getElementById('bookings-list');
             if (!bookings.length) {
-                el.innerHTML = '<p class="text-sm text-gray-400">目前尚無預約紀錄。</p>';
+                el.innerHTML = '<p class="text-sm text-gray-400">Hiện chưa có lịch hẹn nào.</p>';
                 return;
             }
             el.innerHTML = bookings.map(b => `
                 <div class="p-3.5 rounded-xl border border-[#2f4a36]/15 bg-[#f8f4ec]/60 flex items-start justify-between gap-3">
                     <div class="text-sm space-y-0.5">
-                        <p class="font-semibold text-[#2f4a36]">${b.date} ${b.slot} · ${b.name}（${b.phone}）</p>
+                        <p class="font-semibold text-[#2f4a36]">${b.date} ${b.slot} · ${b.name} (${b.phone})</p>
                         <p class="text-xs text-gray-600">${b.serviceName} · NT$ ${b.price}</p>
                     </div>
-                    <button type="button" onclick="deleteBooking('${b.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 shrink-0">取消</button>
+                    <button type="button" onclick="deleteBooking('${b.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 shrink-0">Hủy</button>
                 </div>
             `).join('');
         }
