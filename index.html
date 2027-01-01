@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vợ Thơ ơi越氏養生洗髮/美容 線上預約系統</title>
+    <title>越氏養生洗髮/美容 線上預約系統</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root {
@@ -48,7 +48,7 @@
                     <span class="hidden w-9 h-9 items-center justify-center text-[#2f4a36] font-semibold">越</span>
                 </div>
                 <div class="min-w-0">
-                    <h1 id="header-shop-name" class="text-lg sm:text-xl font-semibold tracking-wide truncate">Vợ Thơ ơi越氏養生洗髮/美容</h1>
+                    <h1 id="header-shop-name" class="text-lg sm:text-xl font-semibold tracking-wide truncate">越氏養生洗髮/美容</h1>
                     <p id="header-meta" class="text-xs text-[#e6d3b1]/90 truncate">彰化縣員林市員農街83號1F · 營業時間 10:00 ~ 22:00</p>
                 </div>
             </div>
@@ -76,7 +76,7 @@
                     線上預約與價目
                 </button>
                 <button id="tab-admin" type="button" onclick="switchTab('admin')" class="tab-inactive px-4 py-2.5 rounded-xl text-sm font-medium transition">
-                    Quản lý & Cài đặt (後台)
+                    店家管理
                 </button>
             </div>
             <div id="holiday-notice-banner" class="hidden flex-1 min-w-[240px] bg-[#fff8eb] border border-[#c9a25e] text-[#5c4318] px-4 py-2.5 rounded-xl text-sm">
@@ -146,7 +146,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-[#2f4a36]/10 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <h2 class="text-lg font-semibold text-[#2f4a36]">2. 選擇日期與時段（每 30 分鐘）</h2>
+                        <h2 class="text-lg font-semibold text-[#2f4a36]">2. 選擇日期與時段（每 10 分鐘）</h2>
                         <input id="booking-date" type="date" onchange="renderTimeSlots()" class="px-3 py-2 rounded-xl border border-[#2f4a36]/25 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#2f4a36]/30" />
                     </div>
                     <div class="flex flex-wrap gap-3 text-xs text-gray-600">
@@ -277,6 +277,36 @@
         </div>
     </div>
 
+    <!-- 後台密碼驗證彈窗 -->
+    <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="closeAdminLoginModal()">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-[#2f4a36]">Đăng nhập quản lý (後台驗證)</h3>
+                <button type="button" onclick="closeAdminLoginModal()" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm">✕</button>
+            </div>
+            <p class="text-xs text-gray-600">Vui lòng nhập mật khẩu để vào trang quản lý. / 請輸入管理密碼以進入後台。</p>
+            <form onsubmit="verifyAdminPassword(event)" class="space-y-3">
+                <input
+                    id="admin-password-input"
+                    type="password"
+                    inputmode="numeric"
+                    placeholder="輸入密碼 (預設 8888)"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-[#2f4a36]/25 text-sm focus:outline-none focus:ring-2 focus:ring-[#2f4a36]/30"
+                    required
+                />
+                <p id="admin-login-error" class="hidden text-xs text-red-600 font-medium">Mật khẩu không đúng! / 密碼錯誤，請再試一次。</p>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeAdminLoginModal()" class="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-700 hover:bg-gray-50 transition">
+                        取消
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#2f4a36] text-[#f8f4ec] text-sm font-medium hover:bg-[#233829] transition">
+                        進入後台
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- 提示訊息 Toast -->
     <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl bg-[#1f3325] text-[#f8f4ec] text-sm shadow-xl border border-[#c9a25e]/40"></div>
 
@@ -289,19 +319,21 @@
             { id: 'wash-70', name: '越式洗髮放鬆 A', duration: '70 分鐘', price: 1000, desc: '頭部舒壓、肩頸按摩、手部按摩、洗頭、洗耳、洗臉、敷臉與水循環放鬆。', image: '越式洗髮放鬆 A.jpg' },
             { id: 'wash-100', name: '越式洗髮放鬆 B（頂級全餐）', duration: '100 分鐘', price: 1500, desc: '升級深層頭部與肩頸放鬆、蒸氣護髮、臉部保養與全身舒緩按摩。', image: '越式洗髮放鬆 B.jpg' },
             { id: 'oil-70', name: '美體精油按摩 A', duration: '70 分鐘', price: 1000, desc: '溫熱草本精油深層推拿，舒緩背部、肩頸與四肢緊繃疲勞。', image: '美體精油按摩 A.jpg' },
-            { id: 'oil-100', name: '美體精油按摩 B（深層舒壓）', duration: '100 分鐘', price: 1500, desc: '全身經絡精油舒壓加強，搭配熱敷與重點放鬆，徹底釋放壓力。', image: '美體精油按摩 B.jpg' }
-        ];
-
-        const TIME_SLOTS = [
-            '10:00', '10:30', '11:00', '11:30', '12:00', '12:30',
-            '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
-            '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
-            '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'
-        ];
+        const TIME_SLOTS = (() => {
+            const slots = [];
+            for (let hour = 10; hour <= 21; hour++) {
+                for (let min = 0; min < 60; min += 10) {
+                    slots.push(`${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`);
+                }
+            }
+            return slots;
+        })();
 
         const STORAGE_SETTINGS_KEY = 'phungtho_settings_v1';
         const STORAGE_BOOKINGS_KEY = 'phungtho_bookings_v1';
+        const ADMIN_PASSWORD = '8888';
 
+        let isAdminAuthenticated = false;
         let selectedServiceId = DEFAULT_SERVICES[0].id;
         let selectedSlot = '';
 
@@ -381,6 +413,10 @@
         }
 
         function switchTab(tab) {
+            if (tab === 'admin' && !isAdminAuthenticated) {
+                openAdminLoginModal();
+                return;
+            }
             const isBooking = tab === 'booking';
             document.getElementById('view-booking').classList.toggle('hidden', !isBooking);
             document.getElementById('view-admin').classList.toggle('hidden', isBooking);
@@ -388,200 +424,32 @@
             document.getElementById('tab-admin').className = (!isBooking ? 'tab-active' : 'tab-inactive') + ' px-4 py-2.5 rounded-xl text-sm font-medium transition';
         }
 
-        function openPosterModal(type) {
-            const modal = document.getElementById('media-modal');
-            const title = document.getElementById('modal-title');
-            const img = document.getElementById('modal-image');
-            if (type === 'card') {
-                title.textContent = 'Phung tho · 實體名片';
-                img.src = CARD_IMAGE_URL;
-            } else {
-                title.textContent = '越氏養生洗髮 / 美體精油按摩 · 宣傳海報';
-                img.src = POSTER_IMAGE_URL;
-            }
+        function openAdminLoginModal() {
+            const modal = document.getElementById('admin-login-modal');
+            const input = document.getElementById('admin-password-input');
+            const err = document.getElementById('admin-login-error');
+            if (err) err.classList.add('hidden');
+            if (input) input.value = '';
             modal.classList.remove('hidden');
+            setTimeout(() => input && input.focus(), 50);
         }
 
-        function closePosterModal() {
-            document.getElementById('media-modal').classList.add('hidden');
+        function closeAdminLoginModal() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
         }
 
-        function applyShopSettingsToUI(s) {
-            document.getElementById('set-phone').value = s.phone || '';
-            document.getElementById('set-secondaryPhone').value = s.secondaryPhone || '';
-            document.getElementById('set-tertiaryPhone').value = s.tertiaryPhone || '';
-            document.getElementById('set-lineId').value = s.lineId || '';
-            document.getElementById('set-secondaryLineId').value = s.secondaryLineId || '';
-            document.getElementById('set-tertiaryLineId').value = s.tertiaryLineId || '';
-            document.getElementById('set-holidayNoticeEnabled').checked = !!s.holidayNoticeEnabled;
-            document.getElementById('set-holidayNoticeText').value = s.holidayNoticeText || '';
-
-            const banner = document.getElementById('holiday-notice-banner');
-            banner.classList.toggle('hidden', !s.holidayNoticeEnabled);
-            document.getElementById('holiday-notice-text').textContent = s.holidayNoticeText || '';
-
-            const list = document.getElementById('quick-contact-list');
-            const items = [];
-            [s.phone, s.secondaryPhone, s.tertiaryPhone].filter(Boolean).forEach((p, i) => {
-                items.push(`<a href="tel:${p}" class="px-2.5 py-2 rounded-lg bg-[#f8f4ec] border border-[#2f4a36]/15 text-[#2f4a36] hover:bg-[#efe6d5] truncate">📞 電話${i ? i + 1 : ''}：${p}</a>`);
-            });
-            [s.lineId, s.secondaryLineId, s.tertiaryLineId].filter(Boolean).forEach((l, i) => {
-                items.push(`<div class="px-2.5 py-2 rounded-lg bg-[#f0fdf4] border border-green-200 text-green-800 truncate">💬 LINE${i ? i + 1 : ''}：${l}</div>`);
-            });
-            list.innerHTML = items.length ? items.join('') : '<div class="text-gray-400 col-span-2">請至「預約管理與設定」填寫電話或 LINE ID</div>';
-
-            renderBlockedSlots(s.blockedSlots || []);
-        }
-
-        function renderServices() {
-            const grid = document.getElementById('services-grid');
-            grid.innerHTML = DEFAULT_SERVICES.map(srv => {
-                const active = srv.id === selectedServiceId;
-                if (srv.image) {
-                    return `
-                        <button type="button" onclick="selectService('${srv.id}')" class="text-left rounded-2xl border overflow-hidden transition ${active ? 'border-[#2f4a36] bg-[#2f4a36]/5 ring-2 ring-[#2f4a36]' : 'border-gray-200 bg-white hover:border-[#c9a25e]'}">
-                            <img src="${srv.image}" alt="${srv.name}" class="w-full h-auto block object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-                            <div class="hidden p-4">
-                                <div class="flex items-start justify-between gap-2">
-                                    <h3 class="font-semibold text-[#2f4a36]">${srv.name}</h3>
-                                    <span class="font-bold text-[#8a6a32] shrink-0">NT$ ${srv.price}</span>
-                                </div>
-                                <p class="text-xs text-gray-500 mt-1">課程時間：${srv.duration}</p>
-                                <p class="text-xs text-gray-600 mt-2 leading-relaxed">${srv.desc}</p>
-                            </div>
-                        </button>
-                    `;
-                }
-                return `
-                    <button type="button" onclick="selectService('${srv.id}')" class="text-left p-4 rounded-2xl border transition ${active ? 'border-[#2f4a36] bg-[#2f4a36]/5 ring-2 ring-[#2f4a36]/20' : 'border-gray-200 bg-white hover:border-[#c9a25e]'}">
-                        <div class="flex items-start justify-between gap-2">
-                            <h3 class="font-semibold text-[#2f4a36]">${srv.name}</h3>
-                            <span class="font-bold text-[#8a6a32] shrink-0">NT$ ${srv.price}</span>
-                        </div>
-                        <p class="text-xs text-gray-500 mt-1">課程時間：${srv.duration}</p>
-                        <p class="text-xs text-gray-600 mt-2 leading-relaxed">${srv.desc}</p>
-                    </button>
-                `;
-            }).join('');
-            const cur = DEFAULT_SERVICES.find(x => x.id === selectedServiceId);
-            document.getElementById('selected-service-badge').textContent = cur ? `已選：${cur.name}` : '';
-        }
-
-        function selectService(id) {
-            selectedServiceId = id;
-            renderServices();
-        }
-
-        function renderTimeSlots() {
-            const date = document.getElementById('booking-date').value;
-            const settings = safeLoadSettings();
-            const bookings = safeLoadBookings();
-            const blocked = settings.blockedSlots || [];
-            const grid = document.getElementById('timeslots-grid');
-
-            const isAllDayBlocked = blocked.includes(`${date}|ALL`);
-
-            grid.innerHTML = TIME_SLOTS.map(slot => {
-                const isBlocked = isAllDayBlocked || blocked.includes(`${date}|${slot}`);
-                const isBooked = bookings.some(b => b.date === date && b.slot === slot);
-                const isSelected = selectedSlot === slot && !isBlocked && !isBooked;
-
-                let cls = 'py-2 rounded-xl text-sm font-medium border transition ';
-                if (isBlocked) cls += 'bg-amber-100 border-amber-300 text-amber-700 cursor-not-allowed';
-                else if (isBooked) cls += 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed line-through';
-                else if (isSelected) cls += 'bg-[#2f4a36] border-[#2f4a36] text-[#f8f4ec]';
-                else cls += 'bg-white border-[#2f4a36]/20 text-[#2f4a36] hover:bg-[#f8f4ec]';
-
-                return `<button type="button" ${isBlocked || isBooked ? 'disabled' : ''} onclick="selectSlot('${slot}')" class="${cls}">${slot}</button>`;
-            }).join('');
-
-            document.getElementById('selected-slot-label').textContent = selectedSlot ? `已選時段：${date} ${selectedSlot}` : '尚未選擇時段';
-        }
-
-        function selectSlot(slot) {
-            selectedSlot = slot;
-            renderTimeSlots();
-        }
-
-        function submitBooking(e) {
+        function verifyAdminPassword(e) {
             e.preventDefault();
-            const date = document.getElementById('booking-date').value;
-            const name = document.getElementById('cust-name').value.trim();
-            const phone = document.getElementById('cust-phone').value.trim();
-            const srv = DEFAULT_SERVICES.find(x => x.id === selectedServiceId);
-
-            if (!selectedSlot) {
-                safeNotify('請先選擇預約時段！');
-                return;
-            }
-
-            const bookings = safeLoadBookings();
-            const newBooking = {
-                id: 'B' + Date.now(),
-                date,
-                slot: selectedSlot,
-                serviceName: srv ? srv.name : '',
-                price: srv ? srv.price : 0,
-                name,
-                phone,
-                createdAt: new Date().toLocaleString('zh-TW')
-            };
-            bookings.unshift(newBooking);
-            localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(bookings));
-            syncToCloud({ bookings });
-
-            const conf = document.getElementById('booking-confirmation');
-            conf.innerHTML = `✅ <strong>預約已送出！</strong><br>${name} 您好，已為您保留 <strong>${date} ${selectedSlot}</strong>（${newBooking.serviceName}）。`;
-            conf.classList.remove('hidden');
-
-            selectedSlot = '';
-            document.getElementById('customer-form').reset();
-            renderTimeSlots();
-            renderBookings();
-            safeNotify('預約成功！');
-        }
-
-        function saveShopSettings() {
-            const current = safeLoadSettings();
-            const updated = {
-                ...current,
-                phone: document.getElementById('set-phone').value.trim(),
-                secondaryPhone: document.getElementById('set-secondaryPhone').value.trim(),
-                tertiaryPhone: document.getElementById('set-tertiaryPhone').value.trim(),
-                lineId: document.getElementById('set-lineId').value.trim(),
-                secondaryLineId: document.getElementById('set-secondaryLineId').value.trim(),
-                tertiaryLineId: document.getElementById('set-tertiaryLineId').value.trim(),
-                holidayNoticeEnabled: document.getElementById('set-holidayNoticeEnabled').checked,
-                holidayNoticeText: document.getElementById('set-holidayNoticeText').value.trim()
-            };
-            localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(updated));
-            applyShopSettingsToUI(updated);
-            renderTimeSlots();
-            syncToCloud({ settings: updated });
-            safeNotify('Đã lưu và đồng bộ cài đặt!');
-        }
-
-        function populateBlockSlotSelect() {
-            const sel = document.getElementById('block-slot');
-            sel.innerHTML = '<option value="ALL">Nghỉ cả ngày (Không thể đặt lịch)</option>' +
-                TIME_SLOTS.map(t => `<option value="${t}">Khung giờ: ${t}</option>`).join('');
-        }
-
-        function addBlockedSlot() {
-            const date = document.getElementById('block-date').value;
-            const slot = document.getElementById('block-slot').value;
-            if (!date) return safeNotify('Vui lòng chọn ngày nghỉ');
-            const key = `${date}|${slot}`;
-            const s = safeLoadSettings();
-            const list = s.blockedSlots || [];
-            if (!list.includes(key)) {
-                list.push(key);
-                s.blockedSlots = list;
-                localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(s));
-                renderBlockedSlots(list);
-                renderTimeSlots();
-                syncToCloud({ settings: s });
-                safeNotify('Đã thêm lịch khóa nghỉ!');
+            const input = document.getElementById('admin-password-input');
+            const err = document.getElementById('admin-login-error');
+            if (input.value.trim() === ADMIN_PASSWORD) {
+                isAdminAuthenticated = true;
+                closeAdminLoginModal();
+                switchTab('admin');
+                safeNotify('Đăng nhập thành công! / 已進入後台');
+            } else {
+                err.classList.remove('hidden');
+                input.select();
             }
         }
 
