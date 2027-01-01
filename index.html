@@ -154,7 +154,7 @@
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-gray-200 inline-block"></span>已額滿</span>
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-200 inline-block"></span>店家休假</span>
                     </div>
-                    <div id="timeslots-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2"></div>
+                    <div id="timeslots-grid" class="space-y-3"></div>
                     <p id="selected-slot-label" class="text-sm font-medium text-[#2f4a36]">尚未選擇時段</p>
                 </div>
 
@@ -332,6 +332,15 @@
             return slots;
         })();
 
+        const TIME_BLOCKS = [
+            { id: '10-12', label: '10~12', startHour: 10, endHour: 12 },
+            { id: '12-14', label: '12~14', startHour: 12, endHour: 14 },
+            { id: '14-16', label: '14~16', startHour: 14, endHour: 16 },
+            { id: '16-18', label: '16~18', startHour: 16, endHour: 18 },
+            { id: '18-20', label: '18~20', startHour: 18, endHour: 20 },
+            { id: '20-22', label: '20~22', startHour: 20, endHour: 22 }
+        ];
+
         const STORAGE_SETTINGS_KEY = 'phungtho_settings_v1';
         const STORAGE_BOOKINGS_KEY = 'phungtho_bookings_v1';
         const ADMIN_PASSWORD = '8888';
@@ -339,16 +348,7 @@
         let isAdminAuthenticated = false;
         let selectedServiceId = DEFAULT_SERVICES[0].id;
         let selectedSlot = '';
-
-        function safeLoadSettings() {
-            const defaults = {
-                shopName: '越氏養生洗髮/美容',
-                address: '彰化縣員林市員農街83號1F',
-                hours: '10:00 ~ 22:00',
-                phone: '0978-842-849',
-                secondaryPhone: '',
-                tertiaryPhone: '',
-                lineId: '',
+        let activeBlockId = '';
                 secondaryLineId: '',
                 tertiaryLineId: '',
                 holidayNoticeEnabled: false,
@@ -474,9 +474,12 @@
             }
             el.innerHTML = list.map(key => {
                 const [d, t] = key.split('|');
+                let label = t;
+                if (t === 'ALL') label = 'Nghỉ cả ngày';
+                else if (t.startsWith('BLOCK:')) label = `Khóa khung ${t.replace('BLOCK:', '').replace('-', '~')}`;
                 return `
                     <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50 border border-amber-200">
-                        <span class="text-amber-900">${d} · ${t === 'ALL' ? 'Nghỉ cả ngày' : t}</span>
+                        <span class="text-amber-900">${d} · ${label}</span>
                         <button type="button" onclick="removeBlockedSlot('${key}')" class="text-xs text-red-600 hover:underline">Xóa</button>
                     </div>
                 `;
@@ -585,7 +588,9 @@
         function populateBlockSlotSelect() {
             const sel = document.getElementById('block-slot');
             if (!sel) return;
+            const blockOpts = TIME_BLOCKS.map(b => `<option value="BLOCK:${b.id}">Khóa khung ${b.label} (封鎖 ${b.label})</option>`).join('');
             sel.innerHTML = `<option value="ALL">Nghỉ cả ngày (全天公休)</option>` +
+                blockOpts +
                 TIME_SLOTS.map(t => `<option value="${t}">${t}</option>`).join('');
         }
 
@@ -658,30 +663,98 @@
             renderTimeSlots();
         }
 
+        function toggleTimeBlock(blockId) {
+            activeBlockId = activeBlockId === blockId ? '' : blockId;
+            renderTimeSlots();
+        }
+
+        function getBlockSlots(block) {
+            return TIME_SLOTS.filter(slot => {
+                const hour = Number(slot.split(':')[0]);
+                return hour >= block.startHour && hour < block.endHour;
+            });
+        }
+
         function renderTimeSlots() {
             const date = document.getElementById('booking-date').value;
-            const grid = document.getElementById('timeslots-grid');
+            const container = document.getElementById('timeslots-grid');
             const settings = safeLoadSettings();
             const bookings = safeLoadBookings();
             const blocked = settings.blockedSlots || [];
             const isFullDayBlocked = blocked.includes(`${date}|ALL`);
 
-            grid.innerHTML = TIME_SLOTS.map(slot => {
-                const isBooked = bookings.some(b => b.date === date && b.slot === slot);
-                const isBlocked = isFullDayBlocked || blocked.includes(`${date}|${slot}`);
-                const isSelected = selectedSlot === slot && !isBooked && !isBlocked;
-
-                let cls = 'bg-white border border-[#2f4a36]/20 text-[#2f4a36] hover:bg-[#f8f4ec]';
-                let disabled = '';
-                if (isBlocked) {
-                    cls = 'bg-amber-100 border border-amber-200 text-amber-800 cursor-not-allowed';
-                    disabled = 'disabled';
-                } else if (isBooked) {
-                    cls = 'bg-gray-200 border border-gray-200 text-gray-400 cursor-not-allowed line-through';
-                    disabled = 'disabled';
-                } else if (isSelected) {
-                    cls = 'bg-[#2f4a36] border border-[#2f4a36] text-[#f8f4ec] font-medium';
+            if (selectedSlot) {
+                const matchedBlock = TIME_BLOCKS.find(b => getBlockSlots(b).includes(selectedSlot));
+                if (matchedBlock && !activeBlockId) {
+                    activeBlockId = matchedBlock.id;
                 }
+            }
+
+            const blockButtonsHtml = TIME_BLOCKS.map(block => {
+                const slots = getBlockSlots(block);
+                const isBlockBlocked = isFullDayBlocked || blocked.includes(`${date}|BLOCK:${block.id}`);
+                const hasSelectedInside = slots.includes(selectedSlot);
+                const isExpanded = activeBlockId === block.id;
+
+                let cls = 'bg-white border-2 border-[#2f4a36]/20 text-[#2f4a36] hover:border-[#2f4a36]';
+                if (isBlockBlocked) {
+                    cls = 'bg-amber-100 border-2 border-amber-300 text-amber-800';
+                } else if (hasSelectedInside) {
+                    cls = 'bg-[#2f4a36] border-2 border-[#2f4a36] text-[#f8f4ec]';
+                } else if (isExpanded) {
+                    cls = 'bg-[#f8f4ec] border-2 border-[#c9a25e] text-[#2f4a36]';
+                }
+
+                return `
+                    <button type="button" onclick="toggleTimeBlock('${block.id}')" class="py-3 px-2 rounded-xl text-sm font-semibold transition flex flex-col items-center justify-center gap-0.5 ${cls}">
+                        <span>${block.label}</span>
+                        <span class="text-[11px] font-normal opacity-80">${isBlockBlocked ? '休假' : (isExpanded ? '收合' : '選分鐘')}</span>
+                    </button>
+                `;
+            }).join('');
+
+            let detailHtml = '';
+            const currentBlock = TIME_BLOCKS.find(b => b.id === activeBlockId);
+            if (currentBlock) {
+                const slots = getBlockSlots(currentBlock);
+                const isBlockBlocked = isFullDayBlocked || blocked.includes(`${date}|BLOCK:${currentBlock.id}`);
+                const slotButtons = slots.map(slot => {
+                    const isBooked = bookings.some(b => b.date === date && b.slot === slot);
+                    const isBlocked = isBlockBlocked || blocked.includes(`${date}|${slot}`);
+                    const isSelected = selectedSlot === slot && !isBooked && !isBlocked;
+
+                    let cls = 'bg-white border border-[#2f4a36]/20 text-[#2f4a36] hover:bg-[#f8f4ec]';
+                    let disabled = '';
+                    if (isBlocked) {
+                        cls = 'bg-amber-100 border border-amber-200 text-amber-800 cursor-not-allowed';
+                        disabled = 'disabled';
+                    } else if (isBooked) {
+                        cls = 'bg-gray-200 border border-gray-200 text-gray-400 cursor-not-allowed line-through';
+                        disabled = 'disabled';
+                    } else if (isSelected) {
+                        cls = 'bg-[#2f4a36] border border-[#2f4a36] text-[#f8f4ec] font-medium';
+                    }
+                    return `<button type="button" ${disabled} onclick="selectTimeSlot('${slot}')" class="py-2 px-1 rounded-xl text-xs transition ${cls}">${slot}</button>`;
+                }).join('');
+
+                detailHtml = `
+                    <div class="p-3.5 rounded-2xl bg-[#f8f4ec] border border-[#2f4a36]/15 space-y-2.5">
+                        <div class="flex items-center justify-between text-xs text-[#2f4a36] font-medium">
+                            <span>${currentBlock.label} 時段明細（每 10 分鐘）</span>
+                            <button type="button" onclick="toggleTimeBlock('')" class="text-gray-500 hover:text-[#2f4a36]">關閉</button>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">${slotButtons}</div>
+                    </div>
+                `;
+            } else {
+                detailHtml = '<p class="text-xs text-gray-500">請點選上方任一 2 小時區間（例如 10~12），展開後再選 10:00、10:10、10:20…</p>';
+            }
+
+            container.innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${blockButtonsHtml}</div>
+                ${detailHtml}
+            `;
+        }
                 return `<button type="button" ${disabled} onclick="selectTimeSlot('${slot}')" class="py-2 px-1 rounded-xl text-xs transition ${cls}">${slot}</button>`;
             }).join('');
         }
